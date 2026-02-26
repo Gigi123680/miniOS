@@ -1,0 +1,68 @@
+-- IMPORTANT: Not necessarily up to date with the Google Doc.
+
+Users(uid, country, nickname, username, password, description, creationDate, email, currStatus)
+email is UNIQUE NOT NULL, username is UNIQUE NOT NULL, password is NOT NULL
+
+Consumers(uid, dateOfBirth, balance)
+uid is foreign key to Users(uid), dateOfBirth is NOT NULL
+Balance is NOT NULL
+
+
+Publishers(uid, rating)
+uid is foreign key to Users(uid)
+
+
+AccountHistory(uid, historyID, statusDate, status)
+uid foreign key to Users(uid)
+
+
+Wallets(walletID, balance, uid)
+uid is foreign key to Consumers(uid) and UNIQUE NOT NULL, balance is NOT NULL
+
+Deposits(depositID, amount, paymentMethod, date, uid, walletID)
+uid is foreign key to Consumers(uid) and NOT NULL,
+walletID is foreign key to Wallets(walletID) and NOT NULL,
+amount is NOT NULL, paymentMethod is NOT NULL, date is NOT NULL
+
+Purchases(purchaseID, amount, purchaseDate, uid, walletID)
+uid foreign key to Consumers(uid) and NOT NULL, 
+walletID foreign key to Wallets(walletID) and NOT NULL,
+amount is NOT NULL, purchaseDate is NOT NULL
+
+
+PurchaseItems(purchaseID, gameID, discount)
+purchaseID foreign key to Purchases(purchaseID) and NOT NULL,
+gameId foreign key to Games(gameID) and NOT NULL,
+Constraint: each Purchases(purchaseID) appears at least once in PurchaseItems.
+
+Games(gameID, releaseDate, price, sysRequirement, storageSize, publisherID)
+publisherID foreign key to Publishers(uid) and NOT NULL,
+releaseDate is NOT NULL, price is NOT NULL, 
+Constraint: each Publisher(uid) appears at least once in Games as publisherID.
+
+Achievements(achievementID, gameID, description, completionPercentage)
+gameID foreign key to Games(gameID)
+
+EarnedAchievement(achievementID, gameID, uid, earnDate) 
+(achievementID, gameID) foreign key to Achievements(achievementID, gameID),
+uid foreign key to Consumers(uid),
+earnDate is NOT NULL
+
+Genres(genre_name)
+
+
+GameHasGenres(gameID, genre_name)
+gameID foreign key to Games(gameID), genre_name foreign key to Genres(genre_name)
+
+
+Owns(uid, gameID, dateAdded, playtime, installed, favourited)
+uid foreign key to Consumers(uid), gameID foreign key to Games(gameID),
+dateAdded is NOT NULL, playtime is NOT NULL
+UNIQUE(uid, gameID)
+
+
+Reviews(reviewID, uid, gameID, rating, comment, date)
+uid foreign key to Consumers(uid) and NOT NULL, 
+gameID foreign key to Games(gameId) and NOT NULL,
+UNIQUE(uid, gameId): at most one review per game per consumer,
+rating is NOT NULL, date is NOT NULL
