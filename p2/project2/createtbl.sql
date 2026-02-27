@@ -83,8 +83,8 @@ CREATE TABLE
 
 CREATE TABLE
     PurchaseItems (
-        purchaseID INT,
-        gameID INT,
+        purchaseID INT NOT NULL,
+        gameID INT NOT NULL,
         PRIMARY KEY (purchaseID, gameID),
         FOREIGN KEY (purchaseID) REFERENCES Purchases (purchaseID) ON DELETE CASCADE,
         FOREIGN KEY (gameID) REFERENCES Games (gameID) -- No cascading to keep track of purchase of deleted games
@@ -92,8 +92,8 @@ CREATE TABLE
 
 CREATE TABLE
     Achievements (
-        achievementname VARCHAR(50), -- weak key
-        gameID INT,
+        achievementname VARCHAR(50) NOT NULL, -- weak key
+        gameID INT NOT NULL,
         description VARCHAR(255),
         completionPercentage DECIMAL(5, 2) CHECK (
             completionPercentage >= 0.00
@@ -105,9 +105,9 @@ CREATE TABLE
 
 CREATE TABLE
     EarnedAchievement (
-        achievementName VARCHAR(50),
-        gameID INT,
-        uid INT,
+        achievementName VARCHAR(50) NOT NULL,
+        gameID INT NOT NULL,
+        uid INT NOT NULL,
         earnDate DATE NOT NULL,
         PRIMARY KEY (achievementName, gameID, uid),
         FOREIGN KEY (achievementName, gameID) REFERENCES Achievements (achievementName, gameID) ON DELETE CASCADE,
@@ -119,8 +119,8 @@ CREATE TABLE
 
 CREATE TABLE
     GameHasGenres (
-        gameID INT,
-        genre_name VARCHAR(30),
+        gameID INT NOT NULL,
+        genre_name VARCHAR(30) NOT NULL,
         PRIMARY KEY (gameID, genre_name),
         FOREIGN KEY (gameID) REFERENCES Games (gameID) ON DELETE CASCADE,
         FOREIGN KEY (genre_name) REFERENCES Genres (genre_name) ON DELETE CASCADE
@@ -128,8 +128,8 @@ CREATE TABLE
 
 CREATE TABLE
     Owns (
-        uid INT,
-        gameID INT,
+        uid INT NOT NULL,
+        gameID INT NOT NULL,
         dateAdded DATE NOT NULL,
         playtime TIME DEFAULT '00:00' CHECK (playtime >= '00:00'),
         installed BOOLEAN NOT NULL DEFAULT FALSE,
