@@ -1,0 +1,16 @@
+8. CHECK CONSTRAINT
+    - In Users relation, check constraint is used for restricting the status code to be one of certain values. We are keeping track of the different status codes in an enum so it is important to make sure we have a valid status code.
+    ```
+    Users (
+        ...
+        curStatus SMALLINT NOT NULL DEFAULT 0,
+        ...
+        CONSTRAINT Users_statusCode CHECK (curStatus IN (0, 1, 2)), -- can add more status codes as needed
+    )
+    ```
+    - In Consumers, check constraint is used for restricting the balance of the user to be non negative. It prevents invalid transactions such as user trying to spend more money than they have.
+    ```
+    Consumers (
+        balance DECIMAL(10, 2) NOT NULL CHECK (balance >= 0.0),
+    )
+    ```

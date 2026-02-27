@@ -17,6 +17,7 @@ CREATE TABLE
     Consumers ( -- ISA Users
         uid INT PRIMARY KEY,
         dateOfBirth DATE NOT NULL CHECK (dateOfBirth <= CURRENT_DATE),
+        balance DECIMAL(10, 2) NOT NULL CHECK (balance >= 0.0),
         FOREIGN KEY (uid) REFERENCES Users (uid) ON DELETE CASCADE -- if a user is deleted, their consumer profile is also deleted
     )
 CREATE TABLE
@@ -39,21 +40,108 @@ CREATE TABLE
         FOREIGN KEY (uid) REFERENCES Users (uid) ON DELETE CASCADE
     )
 CREATE TABLE
-    Wallets ( -- cannot handle Wallet - Consumer pairing, must be handled in front end
-        walletID INT GENERATED ALWAYS AS IDENTITY,
-        uid INT NOT NULL UNIQUE,
-        balance DECIMAL(10, 2) NOT NULL DEFAULT 0.00 CHECK (balance >= 0.00),
-        FOREIGN KEY (uid) REFERENCES Consumers (uid) ON DELETE CASCADE,
-        PRIMARY KEY (walletID)
-    )
-CREATE TABLE
     Deposits (
         depositID INT GENERATED ALWAYS AS IDENTITY,
-        amount DECIMAL(10, 2) NOT NULL CHECK (amount > 0.00),
+        amount DECIMAL(10, 2) NOT NULL CHECK (amount >= 0.00),
         paymentMethod SMALLINT NOT NULL, -- payment method tracked as enum
         date DATE NOT NULL CHECK (date <= CURRENT_DATE),
         uid INT NOT NULL,
-        walletID FOREIGN KEY (uid) REFERENCES Consumers (uid) ON DELETE CASCADE,
         CONSTRAINT Deposits_paymentMethod CHECK (paymentMethod IN (0, 1, 2)), -- can add more payment methods as needed
         PRIMARY KEY (depositID)
+    )
+CREATE TABLE
+    Purchases (
+        purchaseID INT GENERATED ALWAYS AS IDENTITY,
+        amount DECIMAL(10, 2) NOT NULL CHECK (amount >= 0.00),
+        purchaseDate DATE CHECK (purchaseDate <= CURRENT_DATEA),
+        uid INT NOT NULL,
+        FOREIGN KEY (uid) REFERENCES Customers (uid) ON DELETE CASCADE,
+        PRIMARY KEY (purchaseID)
+    )
+CREATE TABLE
+    PurchaseItems (
+        purchseID INT,
+        gameID INT,
+        PRIMARY KEY (purchaseID, gameID),
+        FOREIGN KEY (purchaseID) REFERENCES Purchases (purchaseID) ON DELETE CASCADE,
+        FOREIGN KEY (gameID) REFERENCES Games (gameID) -- No cascading to keep track of purchase of deleted games
+    )
+CREATE TABLE
+    Games (
+        gameID INT GENERATED ALWAYS AS IDENTITY,
+        releaseDate DATE NOT NULL CHECK (releaseDate <= CURRENT_DATE),
+        price DECIMAL(10, 2) NOT NULL CHECK (price >= 0.00),
+        discount DECIMAL(10, 2) CHECK (
+            discount >= 0.00
+            AND discount <= price
+        ),
+        -- discount is a monetary amount not percentage
+        sysRequirement VARCHAR(255),
+        storageSize DECIMAL(10, 2) NOT NULL CHECK (storageSize >= 0.00),
+        publisherID INT NOT NULL,
+        FOREIGN KEY (publisherID) REFERENCES Publishers (uid) ON DELETE CASCADE,
+        -- if a publisher is deleted, all their games are also deleted
+        -- manage suspended/inactive publisher by changing their status instead of deleting
+        PRIMARY KEY (gameID)
+    )
+CREATE TABLE
+    Achievements (
+        achievementname VARCHAR(50), -- weak key
+        gameID INT,
+        description VARCHAR(255),
+        completionPercentage DECIMAL(5, 2) CHECK (
+            completionPercentage >= 0.00
+            AND completionPercentage <= 100.00
+        ), -- percentage value with two decimal digits
+        PRIMARY KEY (achievementName, gameID),
+        FOREIGN KEY (gameID) REFERENCES Games (gameID) ON DELETE CASCADE
+    )
+CREATE TABLE
+    EarnedAchievement (
+        achievementName VARCHAR(50),
+        gameID INT,
+        uid INT,
+        earnDate DATE NOT NULL CHECK (earnDate <= CURRENT_DATE),
+        PRIMARY KEY (achievementName, gameID, uid),
+        FOREIGN KEY (achievementName, gameID) REFERENCES Achievements (achievementName, gameID) ON DELETE CASCADE,
+        FOREIGN KEY (uid) REFERENCES Consumers (uid) ON DELETE CASCADE
+    )
+CREATE TABLE
+    Genres (genre_name VARCHAR(30) PRIMARY KEY)
+CREATE TABLE
+    GameHasGenres (
+        gameID INT,
+        genre_name VARCHAR(30),
+        PRIMARY KEY (gameID, genre_name),
+        FOREIGN KEY (gameID) REFERENCES Games (gameID) ON DELETE CASCADE,
+        FOREIGN KEY (genre_name) REFERENCES Genres (genre_name) ON DELETE CASCADE
+    )
+CREATE TABLE
+    Owns (
+        uid INT,
+        gameID INT,
+        dateAdded DATE NOT NULL CHECK (dateAdded <= CURRENT_DATE),
+        playtime TIME DEFAULT '00:00' CHECK (playtime >= '00:00'),
+        installed BOOLEAN NOT NULL DEFAULT FALSE,
+        favourited BOOLEAN NOT NULL DEFAULT FALSE,
+        PRIMARY KEY (uid, gameID),
+        FOREIGN KEY (uid) REFERENCES Consumers (uid) ON DELETE CASCADE,
+        FOREIGN KEY (gameID) REFERENCES Games (gameID)
+    )
+CREATE TABLE
+    Reviews (
+        reviewID INT GENERATED ALWAYS AS IDENTITY,
+        uid INT NOT NULL,
+        gameID INT NOT NULL,
+        rating DECIMAL(3, 1) CHECK (
+            rating >= 0.0
+            AND rating <= 10.0
+        ), -- rating value with one decimal digit
+        comment VARCHAR(1000),
+        date DATE NOT NULL CHECK (date <= CURRENT_DATE),
+        PRIMARY KEY (reviewID),
+        FOREIGN KEY (uid) REFERENCES Consumers (uid) ON DELETE CASCADE,
+        FOREIGN KEY (gameID) REFERENCES Games (gameID) ON DELETE CASCADE,
+        CONSTRAINT Review_uniqueReview UNIQUE (uid, gameID)
+        -- drop to enable multiple reviews per game per consumer
     )
