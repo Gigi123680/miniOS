@@ -34,7 +34,7 @@ CREATE TABLE
 
 CREATE TABLE
     AccountHistory (
-        uid INT,
+        uid INT NOT NULL,
         historyID INT GENERATED ALWAYS AS IDENTITY,
         statusDate DATE NOT NULL,
         status SMALLINT NOT NULL,
@@ -55,6 +55,23 @@ CREATE TABLE
     );
 
 CREATE TABLE
+    Games (
+        gameID INT GENERATED ALWAYS AS IDENTITY,
+        releaseDate DATE NOT NULL,
+        price DECIMAL(10, 2) NOT NULL CHECK (price >= 0.00),
+        discount DECIMAL(10, 2) CHECK (discount >= 0.00),
+        -- discount is a monetary amount not percentage
+        sysRequirement VARCHAR(255),
+        storageSize DECIMAL(10, 2) NOT NULL CHECK (storageSize >= 0.00),
+        publisherID INT NOT NULL,
+        FOREIGN KEY (publisherID) REFERENCES Publishers (uid) ON DELETE CASCADE,
+        -- if a publisher is deleted, all their games are also deleted
+        -- manage suspended/inactive publisher by changing their status instead of deleting
+        PRIMARY KEY (gameID),
+        CONSTRAINT Games_discountLimit CHECK (discount <= price) -- discount cannot exceed price
+    );
+
+CREATE TABLE
     Purchases (
         purchaseID INT GENERATED ALWAYS AS IDENTITY,
         amount DECIMAL(10, 2) NOT NULL CHECK (amount >= 0.00),
@@ -71,25 +88,6 @@ CREATE TABLE
         PRIMARY KEY (purchaseID, gameID),
         FOREIGN KEY (purchaseID) REFERENCES Purchases (purchaseID) ON DELETE CASCADE,
         FOREIGN KEY (gameID) REFERENCES Games (gameID) -- No cascading to keep track of purchase of deleted games
-    );
-
-CREATE TABLE
-    Games (
-        gameID INT GENERATED ALWAYS AS IDENTITY,
-        releaseDate DATE NOT NULL,
-        price DECIMAL(10, 2) NOT NULL CHECK (price >= 0.00),
-        discount DECIMAL(10, 2) CHECK (
-            discount >= 0.00
-            AND discount <= price
-        ),
-        -- discount is a monetary amount not percentage
-        sysRequirement VARCHAR(255),
-        storageSize DECIMAL(10, 2) NOT NULL CHECK (storageSize >= 0.00),
-        publisherID INT NOT NULL,
-        FOREIGN KEY (publisherID) REFERENCES Publishers (uid) ON DELETE CASCADE,
-        -- if a publisher is deleted, all their games are also deleted
-        -- manage suspended/inactive publisher by changing their status instead of deleting
-        PRIMARY KEY (gameID)
     );
 
 CREATE TABLE
@@ -117,7 +115,7 @@ CREATE TABLE
     );
 
 CREATE TABLE
-    Genres (genre_name VARCHAR(30) PRIMARY KEY);
+    Genres (genre_name VARCHAR(30) NOT NULL PRIMARY KEY);
 
 CREATE TABLE
     GameHasGenres (
