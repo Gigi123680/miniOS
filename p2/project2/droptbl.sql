@@ -1,27 +1,27 @@
-DROP TABLE AccountHistory CASCADE;
+DROP TABLE AccountHistory;
 
-DROP TABLE Deposits CASCADE;
+DROP TABLE Deposits;
 
-DROP TABLE PurchaseItems CASCADE;
+DROP TABLE PurchaseItems;
 
-DROP TABLE Purchases CASCADE;
+DROP TABLE Purchases;
 
-DROP TABLE EarnedAchievement CASCADE;
+DROP TABLE EarnedAchievement;
 
-DROP TABLE Achievements CASCADE;
+DROP TABLE Achievements;
 
-DROP TABLE GameHasGenres CASCADE;
+DROP TABLE GameHasGenres;
 
-DROP TABLE Genres CASCADE;
+DROP TABLE Genres;
 
-DROP TABLE Owns CASCADE;
+DROP TABLE Owns;
 
-DROP TABLE Reviews CASCADE;
+DROP TABLE Reviews;
 
-DROP TABLE Consumers CASCADE;
+DROP TABLE Consumers;
 
-DROP TABLE Publishers CASCADE;
+DROP TABLE Publishers;
 
-DROP TABLE Users CASCADE;
+DROP TABLE Users;
 
-DROP TABLE Games CASCADE;
+DROP TABLE Games;
