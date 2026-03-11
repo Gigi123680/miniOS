@@ -51,12 +51,14 @@ CREATE TABLE
         date DATE NOT NULL,
         uid INT NOT NULL,
         CONSTRAINT Deposits_paymentMethod CHECK (paymentMethod IN (0, 1, 2)), -- can add more payment methods as needed
-        PRIMARY KEY (depositID)
+        PRIMARY KEY (depositID),
+	FOREIGN KEY (uid) REFERENCES Consumers (uid) ON DELETE CASCADE
     );
 
 CREATE TABLE
     Games (
         gameID INT GENERATED ALWAYS AS IDENTITY,
+	gameName VARCHAR(50) NOT NULL,
         releaseDate DATE NOT NULL,
         price DECIMAL(10, 2) NOT NULL CHECK (price >= 0.00),
         discount DECIMAL(10, 2) CHECK (discount >= 0.00),
