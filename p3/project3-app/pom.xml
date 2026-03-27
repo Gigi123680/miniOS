@@ -18,6 +18,8 @@
             <groupId>com.ibm.db2</groupId>
             <artifactId>db2jcc4</artifactId>
             <version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/db2jcc4.jar</systemPath>
         </dependency>
     </dependencies>
 
