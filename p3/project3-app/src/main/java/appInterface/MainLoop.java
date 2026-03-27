@@ -1,7 +1,9 @@
 package appInterface;
 
 import java.util.Scanner;
-import connection.DBConnect;
+
+import DB.DBConnect;
+
 import java.sql.*;
 
 public class MainLoop {
@@ -25,7 +27,7 @@ public class MainLoop {
 
 				switch (choice) {
 					case 1 -> {
-						printNotImplemented();
+
 					}
 					case 2 -> {
 						printNotImplemented();
@@ -58,7 +60,7 @@ public class MainLoop {
 	public static void printPrompt() {
 		System.out.println("""
 				Vapor Online Game Distributor Main Menu:
-					1.
+					1. Add a user review on game
 					2.
 					3.
 					4.

@@ -1,9 +1,12 @@
-import connection.DBConnect;
 import java.sql.*;
+
+import DB.DBConnect;
 import appInterface.MainLoop;
 
 public class Main {
     public static void main(String[] args) {
-        MainLoop.execute();
+        // MainLoop.execute();
+        Connection con = null;
+
     }
 }

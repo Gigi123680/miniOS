@@ -1,4 +1,4 @@
-package connection;
+package DB;
 
 import java.sql.*;
 
