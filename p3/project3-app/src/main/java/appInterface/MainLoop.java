@@ -3,6 +3,7 @@ package appInterface;
 import java.util.Scanner;
 
 import DB.DBConnect;
+import appServices.AppServices;
 
 import java.sql.*;
 
@@ -11,54 +12,63 @@ public class MainLoop {
 
 	public static void execute() {
 		Connection con = null;
+		AppServices appServices = null;
 
 		try {
 			con = DBConnect.getConnection();
-
-			while (true) {
-				printPrompt();
-				int choice = scanner.nextInt();
-				scanner.nextLine(); // Consume newline
-
-				/**
-				 * When you add services, dont forget to update the prompt message in
-				 * printPrompt().
-				 */
-
-				switch (choice) {
-					case 1 -> {
-
-					}
-					case 2 -> {
-						printNotImplemented();
-					}
-					case 3 -> {
-						printNotImplemented();
-					}
-					case 4 -> {
-						printNotImplemented();
-					}
-					case 5 -> {
-						printNotImplemented();
-					}
-					case 6 -> {
-						DBConnect.closeConnection(con);
-						System.out.println("Exiting the application. Goodbye!");
-						return;
-					}
-					default -> System.out.println("Invalid choice. Please try again.");
-				}
-			}
-
+			appServices = new AppServices(con, scanner);
 		} catch (SQLException e) {
-			e.printStackTrace();
-		} finally {
-			DBConnect.closeConnection(con);
+			System.err.println("Failed to connect to the database: " + e.getMessage());
+			return;
+		}
+
+		while (true) {
+			printPrompt();
+			int choice;
+			try {
+				choice = scanner.nextInt();
+			} catch (Exception e) {
+				System.out.println("\nInvalid input. Please enter a number.");
+				scanner.nextLine(); // Consume the invalid input
+				continue;
+			}
+			scanner.nextLine(); // Consume newline
+
+			/**
+			 * When you add services, dont forget to update the prompt message in
+			 * printPrompt().
+			 */
+
+			switch (choice) {
+				case 1 -> {
+					appServices.addUserReview();
+				}
+				case 2 -> {
+					printNotImplemented();
+				}
+				case 3 -> {
+					printNotImplemented();
+				}
+				case 4 -> {
+					printNotImplemented();
+				}
+				case 5 -> {
+					printNotImplemented();
+				}
+				case 6 -> {
+					DBConnect.closeConnection(con);
+					System.out.println("Exiting the application. Goodbye!");
+					scanner.close();
+					return;
+				}
+				default -> System.out.println("Invalid choice. Please try again.");
+			}
+			System.out.println("----------------------------------------");
 		}
 	}
 
 	public static void printPrompt() {
-		System.out.println("""
+		System.out.print("""
 				Vapor Online Game Distributor Main Menu:
 					1. Add a user review on game
 					2.
@@ -66,8 +76,7 @@ public class MainLoop {
 					4.
 					5.
 					6. Quit
-				Please enter the number corresponding to your choice:
-				""");
+				Please enter the number corresponding to your choice:""");
 	}
 
 	public static void printNotImplemented() {

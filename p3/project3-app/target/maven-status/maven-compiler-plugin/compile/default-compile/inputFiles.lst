@@ -1,2 +1,5 @@
-/home/weiqian/Work/mcgill/comp421_project/p3/project3-app/src/main/java/Main.java
-/home/weiqian/Work/mcgill/comp421_project/p3/project3-app/src/main/java/simpleJDBC.java
+/home/2024/wwen6/Classes/COMP_421/comp421_project/p3/project3-app/src/main/java/appServices/AppServices.java
+/home/2024/wwen6/Classes/COMP_421/comp421_project/p3/project3-app/src/main/java/Main.java
+/home/2024/wwen6/Classes/COMP_421/comp421_project/p3/project3-app/src/main/java/appInterface/MainLoop.java
+/home/2024/wwen6/Classes/COMP_421/comp421_project/p3/project3-app/src/main/java/DB/DBactions.java
+/home/2024/wwen6/Classes/COMP_421/comp421_project/p3/project3-app/src/main/java/DB/DBConnect.java
