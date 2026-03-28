@@ -3,6 +3,7 @@ package appInterface;
 import java.util.Scanner;
 
 import DB.DBConnect;
+import appServices.AppServices;
 
 import java.sql.*;
 
@@ -11,50 +12,52 @@ public class MainLoop {
 
 	public static void execute() {
 		Connection con = null;
+		AppServices appServices = null;
 
 		try {
 			con = DBConnect.getConnection();
-
-			while (true) {
-				printPrompt();
-				int choice = scanner.nextInt();
-				scanner.nextLine(); // Consume newline
-
-				/**
-				 * When you add services, dont forget to update the prompt message in
-				 * printPrompt().
-				 */
-
-				switch (choice) {
-					case 1 -> {
-
-					}
-					case 2 -> {
-						printNotImplemented();
-					}
-					case 3 -> {
-						printNotImplemented();
-					}
-					case 4 -> {
-						printNotImplemented();
-					}
-					case 5 -> {
-						printNotImplemented();
-					}
-					case 6 -> {
-						DBConnect.closeConnection(con);
-						System.out.println("Exiting the application. Goodbye!");
-						return;
-					}
-					default -> System.out.println("Invalid choice. Please try again.");
-				}
-			}
-
+			appServices = new AppServices(con);
 		} catch (SQLException e) {
-			e.printStackTrace();
-		} finally {
-			DBConnect.closeConnection(con);
+			System.err.println("Failed to connect to the database: " + e.getMessage());
+			return;
 		}
+
+		while (true) {
+			printPrompt();
+			int choice = scanner.nextInt();
+			scanner.nextLine(); // Consume newline
+
+			/**
+			 * When you add services, dont forget to update the prompt message in
+			 * printPrompt().
+			 */
+
+			switch (choice) {
+				case 1 -> {
+					appServices.addUserReview();
+				}
+				case 2 -> {
+					printNotImplemented();
+				}
+				case 3 -> {
+					printNotImplemented();
+				}
+				case 4 -> {
+					printNotImplemented();
+				}
+				case 5 -> {
+					printNotImplemented();
+				}
+				case 6 -> {
+					DBConnect.closeConnection(con);
+					System.out.println("Exiting the application. Goodbye!");
+					return;
+				}
+				default -> System.out.println("Invalid choice. Please try again.");
+			}
+			System.out.println("----------------------------------------");
+		}
+
 	}
 
 	public static void printPrompt() {

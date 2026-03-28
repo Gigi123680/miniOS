@@ -16,6 +16,7 @@ public class DBConnect {
 		if (conn != null) {
 			try {
 				conn.close();
+				System.out.println("Connection closed successfully.");
 			} catch (SQLException e) {
 				System.err.println("Error closing connection: " + e.getMessage());
 			}
