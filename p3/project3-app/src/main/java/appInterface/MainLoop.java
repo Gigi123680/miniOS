@@ -44,7 +44,7 @@ public class MainLoop {
 					appServices.addUserReview();
 				}
 				case 2 -> {
-					printNotImplemented();
+					appServices.browseGameByGenres();
 				}
 				case 3 -> {
 					printNotImplemented();
@@ -71,7 +71,7 @@ public class MainLoop {
 		System.out.print("""
 				Vapor Online Game Distributor Main Menu:
 					1. Add a user review on game
-					2.
+					2. Search games by genre
 					3.
 					4.
 					5.

@@ -7,6 +7,8 @@ import java.util.Scanner;
 import java.util.InputMismatchException;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.list;
+import java.util.ArrayList;
 
 public class AppServices {
 	Connection con;
@@ -112,6 +114,74 @@ public class AppServices {
 			} else {
 				System.out.println("Database error: " + e.getMessage());
 			}
+		}
+	}
+
+	/**
+	 * takes user inputs as genres, search through games on genre attribute and return them
+	 */
+	public void browseGameByGenres(){
+    System.out.println("Enter the genre you are interested in:");
+    String genre = scanner.nextLine();
+    while (genre.length() > 30 || genre.isEmpty() || !checkGenreExist(genre)) {
+        System.out.print("Invalid genre.\nEnter genre again (max 30 characters): ");
+        genre = scanner.nextLine();
+    }
+    System.out.println("Here are all the games of genre " + genre + ":");
+
+    //  query
+    String sql = "SELECT g.gameName, g.price, g.discount " +
+                 "FROM Games g JOIN GameHasGenres gh ON g.gameID = gh.gameID " +
+                 "WHERE gh.genre_name = ?";
+    
+    // store results in a list
+    List<String[]> games = new ArrayList<>();
+    try {
+        PreparedStatement ps = db.prepareStatement(sql);
+        ps.setString(1, genre);
+        ResultSet rs = ps.executeQuery();
+        while (rs.next()) {
+            String[] row = {
+                rs.getString("gameName"),
+                rs.getString("price"),
+                rs.getString("discount")
+            };
+            games.add(row);
+        }
+    } catch (SQLException e) {
+        System.out.println("Error retrieving games: " + e.getMessage());
+        return;
+    }
+
+    //  print them out
+    if (games.isEmpty()) {
+        System.out.println("No games found for genre: " + genre);
+    } else {
+        for (String[] game : games) {
+            System.out.println("- " + game[0] + 
+                               " | Price: $" + game[1] + 
+                               " | Discount: $" + game[2]);
+        }
+    }
+}
+
+	public boolean checkGenreExist(String genre){
+		String sql = """
+				SELECT genre_name
+				FROM Genres
+				WHERE genre_name = ?
+								""";
+		PreparedStatement ps = con.preparedStatement(sql);
+		if(ps == null) {
+			return false;
+		}
+		try {
+			ps.setString(1, genre);
+			ResultSet rs = ps.executeQuery();
+			return rs.next();
+		} catch (SQLException e){
+			System.out.println("Error chcking genre: " + e.getMessage());
+			return false;
 		}
 	}
 
