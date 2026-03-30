@@ -47,7 +47,7 @@ public class MainLoop {
 					appServices.browseGameByGenres();
 				}
 				case 3 -> {
-					printNotImplemented();
+					appServices.purchaseGame();
 				}
 				case 4 -> {
 					printNotImplemented();
@@ -72,7 +72,7 @@ public class MainLoop {
 				Vapor Online Game Distributor Main Menu:
 					1. Add a user review on game
 					2. Search games by genre
-					3.
+					3. Buy a game
 					4.
 					5.
 					6. Quit
