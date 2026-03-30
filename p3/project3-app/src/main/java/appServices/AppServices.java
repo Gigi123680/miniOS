@@ -164,6 +164,176 @@ public class AppServices {
         }
     }
 }
+/**
+ * This applpication performs the action of buying a game.
+ * More specically, this application finds the game the consumer is looking for,
+ * add it to the consumer's inventory,
+ * then remove the cost of that game from the consumer's wallet
+ */
+	public void purchaseGame() {
+		//get and validate user
+	System.out.print("Enter your username: ");
+	String username = scanner.nextLine().trim();
+	while (!checkUserExists(username) || !checkUserIsConsumer(username)) {
+		if (!checkUserExists(username)) {
+			System.out.print("User '" + username + "' does not exist. Enter username again: ");
+		} else {
+			System.out.print("User '" + username + "' is not a consumer account. Enter username again: ");
+		}
+		username = scanner.nextLine().trim();
+	}
+
+		//get and validate gamename
+    System.out.print("Enter the game name you want to purchase: ");
+    String gameName = scanner.nextLine().trim();
+
+    int uid = getUserId(username);
+
+    while (true) {
+        if (!checkGameExists(gameName)) {
+            System.out.print("Game '" + gameName + "' does not exist. Enter game name again: ");
+            gameName = scanner.nextLine().trim();
+            continue;
+        }
+
+        int gameID = getGameId(gameName);
+
+        if (checkAlreadyOwns(uid, gameID)) {
+            System.out.print("You already own '" + gameName + "'. Enter a different game name: ");
+            gameName = scanner.nextLine().trim();
+            continue;
+        }
+
+        break;  // game is valid and not already owned
+    }
+
+    int gameID = getGameId(gameName);
+
+    //get the price and check balance
+    double finalPrice = 0;
+    try {
+        String getPriceSQL = "
+		SELECT price, discount 
+		FROM Games 
+		WHERE gameID = ?";
+
+        PreparedStatement ps = db.prepareStatement(getPriceSQL);
+        ps.setInt(1, gameID);
+        ResultSet rs = ps.executeQuery();
+        if (rs.next()) {
+            double price = rs.getDouble("price");
+            double discount = rs.getDouble("discount");
+            finalPrice = rs.wasNull() ? price : price - discount;
+        }
+    } catch (SQLException e) {
+        System.out.println("Error retrieving game price: " + e.getMessage());
+        return;
+    }
+
+    double balance = 0;
+    try {
+        String getBalanceSQL = "
+		SELECT balance 
+		FROM Consumers 
+		WHERE uid = ?";
+        PreparedStatement ps = db.prepareStatement(getBalanceSQL);
+        ps.setInt(1, uid);
+        ResultSet rs = ps.executeQuery();
+        if (rs.next()) {
+            balance = rs.getDouble("balance");
+        }
+    } catch (SQLException e) {
+        System.out.println("Error retrieving balance: " + e.getMessage());
+        return;
+    }
+
+    if (balance < finalPrice) {
+        System.out.printf("Insufficient balance.");
+        return; 
+    }
+
+    try {
+        con.setAutoCommit(false);
+
+        // Insert into Purchases
+        int purchaseID = -1;
+        String insertPurchaseSQL = "INSERT INTO Purchases (amount, purchaseDate, uid) VALUES (?, CURRENT DATE, ?)";
+        PreparedStatement ps1 = con.prepareStatement(insertPurchaseSQL, Statement.RETURN_GENERATED_KEYS);
+        ps1.setDouble(1, finalPrice);
+        ps1.setInt(2, uid);
+        ps1.executeUpdate();
+        ResultSet generatedKeys = ps1.getGeneratedKeys();
+        if (generatedKeys.next()) {
+            purchaseID = generatedKeys.getInt(1);
+        } else {
+            throw new SQLException("Failed to retrieve generated purchaseID.");
+        }
+
+        // Insert into PurchaseItems
+        String insertPurchaseItemSQL = "INSERT INTO PurchaseItems (purchaseID, gameID) VALUES (?, ?)";
+        PreparedStatement ps2 = con.prepareStatement(insertPurchaseItemSQL);
+        ps2.setInt(1, purchaseID);
+        ps2.setInt(2, gameID);
+        ps2.executeUpdate();
+
+        // Insert into Owns
+        String insertOwnsSQL = "INSERT INTO Owns (uid, gameID, dateAdded, playtime, installed, favourited) " +
+                               "VALUES (?, ?, CURRENT DATE, '00:00', FALSE, FALSE)";
+        PreparedStatement ps3 = con.prepareStatement(insertOwnsSQL);
+        ps3.setInt(1, uid);
+        ps3.setInt(2, gameID);
+        ps3.executeUpdate();
+
+        // Update balance
+        String updateBalanceSQL = "
+		UPDATE Consumers 
+		SET balance = balance - ? 
+		WHERE uid = ?";
+        PreparedStatement ps4 = con.prepareStatement(updateBalanceSQL);
+        ps4.setDouble(1, finalPrice);
+        ps4.setInt(2, uid);
+        ps4.executeUpdate();
+
+        con.commit();
+        System.out.printf("Successfully purchased '%s' for $%.2f!%n", gameName, finalPrice);
+        System.out.printf("Remaining balance: $%.2f%n", balance - finalPrice);
+
+    } catch (SQLException e) {
+        System.out.println("Purchase failed: " + e.getMessage());
+        try {
+            con.rollback();
+            System.out.println("Transaction rolled back.");
+        } catch (SQLException rollbackEx) {
+            System.out.println("Rollback failed: " + rollbackEx.getMessage());
+        }
+    } finally {
+        try {
+            con.setAutoCommit(true);
+        } catch (SQLException e) {
+            System.out.println("Error restoring auto-commit: " + e.getMessage());
+        }
+    }
+}
+
+	public boolean checkAlreadyOwns(int uid, int gameID) {
+    String sql = "
+	SELECT uid 
+	FROM Owns 
+	WHERE uid = ? 
+	AND gameID = ?";
+
+    try {
+        PreparedStatement ps = db.prepareStatement(sql);
+        ps.setInt(1, uid);
+        ps.setInt(2, gameID);
+        ResultSet rs = ps.executeQuery();
+        return rs.next();
+    } catch (SQLException e) {
+        System.out.println("Error checking ownership: " + e.getMessage());
+        return false;
+    }
+}
+
 
 	public boolean checkGenreExist(String genre){
 		String sql = """
