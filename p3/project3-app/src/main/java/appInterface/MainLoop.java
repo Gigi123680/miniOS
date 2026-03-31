@@ -50,10 +50,10 @@ public class MainLoop {
 					appServices.purchaseGame();
 				}
 				case 4 -> {
-					printNotImplemented();
+					appServices.viewGameLibrary();
 				}
 				case 5 -> {
-					printNotImplemented();
+					appServices.depositFunds();
 				}
 				case 6 -> {
 					DBConnect.closeConnection(con);
@@ -73,8 +73,8 @@ public class MainLoop {
 					1. Add a user review on game
 					2. Search games by genre
 					3. Buy a game
-					4.
-					5.
+					4. View a user's game library
+					5. Deposit fund to your account
 					6. Quit
 				Please enter the number corresponding to your choice:""");
 	}

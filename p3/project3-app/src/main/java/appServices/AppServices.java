@@ -341,6 +341,149 @@ String genre = genres.get(choice - 1);
     }
 }
 
+	
+	public void viewGameLibrary() {
+    System.out.print("Enter your username: ");
+    String username = scanner.nextLine().trim();
+    while (!checkUserExists(username) || !checkUserIsConsumer(username)) {
+        if (!checkUserExists(username)) {
+            System.out.print("User '" + username + "' does not exist. Enter username again: ");
+        } else {
+            System.out.print("User '" + username + "' is not a consumer. Enter username again: ");
+        }
+        username = scanner.nextLine().trim();
+    }
+
+    int uid = getUserID(username);
+    if (uid == -1) {
+        System.out.println("Error retrieving user. Please try again.");
+        return;
+    }
+
+    String sql = "SELECT g.gameName, o.dateAdded, o.playtime, o.installed, o.favourited FROM Owns o JOIN Games g ON o.gameID = g.gameID WHERE o.uid = ?";
+    List<String[]> library = new ArrayList<>();
+    try {
+        PreparedStatement ps = con.prepareStatement(sql);
+        ps.setInt(1, uid);
+        ResultSet rs = ps.executeQuery();
+        while (rs.next()) {
+            String[] row = {
+                rs.getString("gameName"),
+                rs.getString("dateAdded"),
+                rs.getString("playtime"),
+                rs.getBoolean("installed") ? "Yes" : "No",
+                rs.getBoolean("favourited") ? "Yes" : "No"
+            };
+            library.add(row);
+        }
+    } catch (SQLException e) {
+        System.out.println("Error retrieving library: " + e.getMessage());
+        return;
+    }
+
+    if (library.isEmpty()) {
+        System.out.println(username + " owns no games.");
+    } else {
+        System.out.println("Game Library for " + username + ":");
+        System.out.println("----------------------------------------------------");
+        for (String[] game : library) {
+            System.out.println("- " + game[0] +
+                               " | Added: " + game[1] +
+                               " | Playtime: " + game[2] +
+                               " | Installed: " + game[3] +
+                               " | Favourited: " + game[4]);
+        }
+    }
+}
+
+public void depositFunds() {
+    System.out.print("Enter your username: ");
+    String username = scanner.nextLine().trim();
+    while (!checkUserExists(username) || !checkUserIsConsumer(username)) {
+        if (!checkUserExists(username)) {
+            System.out.print("User '" + username + "' does not exist. Enter username again: ");
+        } else {
+            System.out.print("User '" + username + "' is not a consumer. Enter username again: ");
+        }
+        username = scanner.nextLine().trim();
+    }
+
+    int uid = getUserID(username);
+    if (uid == -1) {
+        System.out.println("Error retrieving user. Please try again.");
+        return;
+    }
+
+    double amount = -1;
+    while (amount <= 0) {
+        try {
+            System.out.print("Enter amount to deposit: $");
+            amount = Double.parseDouble(scanner.nextLine().trim());
+            if (amount <= 0) System.out.println("Amount must be greater than 0.");
+        } catch (NumberFormatException e) {
+            System.out.println("Please enter a valid number.");
+        }
+    }
+
+    System.out.println("Select payment method:");
+    System.out.println("0. Credit Card");
+    System.out.println("1. Debit Card");
+    System.out.println("2. PayPal");
+    int paymentCode = -1;
+    while (paymentCode < 0 || paymentCode > 2) {
+        try {
+            System.out.print("Enter choice: ");
+            paymentCode = Integer.parseInt(scanner.nextLine().trim());
+            if (paymentCode < 0 || paymentCode > 2) System.out.println("Invalid choice. Enter 0, 1, or 2.");
+        } catch (NumberFormatException e) {
+            System.out.println("Please enter a valid number.");
+        }
+    }
+
+    try {
+        con.setAutoCommit(false);
+
+        String insertDepositSQL = "INSERT INTO Deposits (amount, paymentMethod, date, uid) VALUES (?, ?, CURRENT DATE, ?)";
+        PreparedStatement ps1 = con.prepareStatement(insertDepositSQL);
+        ps1.setDouble(1, amount);
+        ps1.setInt(2, paymentCode);
+        ps1.setInt(3, uid);
+        ps1.executeUpdate();
+
+        String updateBalanceSQL = "UPDATE Consumers SET balance = balance + ? WHERE uid = ?";
+        PreparedStatement ps2 = con.prepareStatement(updateBalanceSQL);
+        ps2.setDouble(1, amount);
+        ps2.setInt(2, uid);
+        ps2.executeUpdate();
+
+        con.commit();
+        System.out.printf("Successfully deposited $%.2f!%n", amount);
+
+        String getBalanceSQL = "SELECT balance FROM Consumers WHERE uid = ?";
+        PreparedStatement ps3 = con.prepareStatement(getBalanceSQL);
+        ps3.setInt(1, uid);
+        ResultSet rs = ps3.executeQuery();
+        if (rs.next()) {
+            System.out.printf("New balance: $%.2f%n", rs.getDouble("balance"));
+        }
+
+    } catch (SQLException e) {
+        System.out.println("Deposit failed: " + e.getMessage());
+        try {
+            con.rollback();
+            System.out.println("Transaction rolled back.");
+        } catch (SQLException rollbackEx) {
+            System.out.println("Rollback failed: " + rollbackEx.getMessage());
+        }
+    } finally {
+        try {
+            con.setAutoCommit(true);
+        } catch (SQLException e) {
+            System.out.println("Error restoring auto-commit: " + e.getMessage());
+        }
+    }
+}
+
 
 	public boolean checkGenreExist(String genre){
 		String sql = "SELECT genre_name FROM Genres WHERE genre_name = ?";
