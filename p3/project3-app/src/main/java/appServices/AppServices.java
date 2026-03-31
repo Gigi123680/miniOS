@@ -7,7 +7,7 @@ import java.util.Scanner;
 import java.util.InputMismatchException;
 import java.sql.ResultSet;
 import java.sql.Statement;
-import java.util.list;
+import java.util.List;
 import java.util.ArrayList;
 
 public class AppServices {
@@ -121,12 +121,31 @@ public class AppServices {
 	 * takes user inputs as genres, search through games on genre attribute and return them
 	 */
 	public void browseGameByGenres(){
-    System.out.println("Enter the genre you are interested in:");
-    String genre = scanner.nextLine();
-    while (genre.length() > 30 || genre.isEmpty() || !checkGenreExist(genre)) {
-        System.out.print("Invalid genre.\nEnter genre again (max 30 characters): ");
-        genre = scanner.nextLine();
+	List<String> genres = new ArrayList<>();
+try {
+    PreparedStatement ps = con.prepareStatement("SELECT genre_name FROM Genres");
+    ResultSet rs = ps.executeQuery();
+    System.out.println("Available Genres:");
+    int i = 1;
+    while (rs.next()) {
+        String g = rs.getString("genre_name");
+        genres.add(g);
+        System.out.println(i + ". " + g);
+        i++;
     }
+} catch (SQLException e) {
+    System.out.println("Error retrieving genres: " + e.getMessage());
+    return;
+}
+
+System.out.print("Select a genre (enter number): ");
+int choice = Integer.parseInt(scanner.nextLine().trim());
+while (choice < 1 || choice > genres.size()) {
+    System.out.print("Invalid choice. Enter a number between 1 and " + genres.size() + ": ");
+    choice = Integer.parseInt(scanner.nextLine().trim());
+}
+
+String genre = genres.get(choice - 1);
     System.out.println("Here are all the games of genre " + genre + ":");
 
     //  query
@@ -137,7 +156,7 @@ public class AppServices {
     // store results in a list
     List<String[]> games = new ArrayList<>();
     try {
-        PreparedStatement ps = db.prepareStatement(sql);
+        PreparedStatement ps = con.prepareStatement(sql);
         ps.setString(1, genre);
         ResultSet rs = ps.executeQuery();
         while (rs.next()) {
@@ -187,7 +206,7 @@ public class AppServices {
     System.out.print("Enter the game name you want to purchase: ");
     String gameName = scanner.nextLine().trim();
 
-    int uid = getUserId(username);
+    int uid = getUserID(username);
 
     while (true) {
         if (!checkGameExists(gameName)) {
@@ -196,7 +215,7 @@ public class AppServices {
             continue;
         }
 
-        int gameID = getGameId(gameName);
+        int gameID = getGameID(gameName);
 
         if (checkAlreadyOwns(uid, gameID)) {
             System.out.print("You already own '" + gameName + "'. Enter a different game name: ");
@@ -207,17 +226,15 @@ public class AppServices {
         break;  // game is valid and not already owned
     }
 
-    int gameID = getGameId(gameName);
+    int gameID = getGameID(gameName);
 
     //get the price and check balance
     double finalPrice = 0;
     try {
-        String getPriceSQL = "
-		SELECT price, discount 
-		FROM Games 
-		WHERE gameID = ?";
+        String getPriceSQL = "SELECT price, discount FROM Games WHERE gameID = ?";
 
-        PreparedStatement ps = db.prepareStatement(getPriceSQL);
+
+        PreparedStatement ps = con.prepareStatement(getPriceSQL);
         ps.setInt(1, gameID);
         ResultSet rs = ps.executeQuery();
         if (rs.next()) {
@@ -232,11 +249,8 @@ public class AppServices {
 
     double balance = 0;
     try {
-        String getBalanceSQL = "
-		SELECT balance 
-		FROM Consumers 
-		WHERE uid = ?";
-        PreparedStatement ps = db.prepareStatement(getBalanceSQL);
+        String getBalanceSQL = "SELECT balance FROM Consumers WHERE uid = ?";
+        PreparedStatement ps = con.prepareStatement(getBalanceSQL);
         ps.setInt(1, uid);
         ResultSet rs = ps.executeQuery();
         if (rs.next()) {
@@ -285,10 +299,7 @@ public class AppServices {
         ps3.executeUpdate();
 
         // Update balance
-        String updateBalanceSQL = "
-		UPDATE Consumers 
-		SET balance = balance - ? 
-		WHERE uid = ?";
+        String updateBalanceSQL = "UPDATE Consumers SET balance = balance - ? WHERE uid = ?";
         PreparedStatement ps4 = con.prepareStatement(updateBalanceSQL);
         ps4.setDouble(1, finalPrice);
         ps4.setInt(2, uid);
@@ -316,14 +327,10 @@ public class AppServices {
 }
 
 	public boolean checkAlreadyOwns(int uid, int gameID) {
-    String sql = "
-	SELECT uid 
-	FROM Owns 
-	WHERE uid = ? 
-	AND gameID = ?";
+    String sql = "SELECT uid FROM Owns WHERE uid = ? AND gameID = ?";
 
     try {
-        PreparedStatement ps = db.prepareStatement(sql);
+        PreparedStatement ps = con.prepareStatement(sql);
         ps.setInt(1, uid);
         ps.setInt(2, gameID);
         ResultSet rs = ps.executeQuery();
@@ -336,16 +343,9 @@ public class AppServices {
 
 
 	public boolean checkGenreExist(String genre){
-		String sql = """
-				SELECT genre_name
-				FROM Genres
-				WHERE genre_name = ?
-								""";
-		PreparedStatement ps = con.preparedStatement(sql);
-		if(ps == null) {
-			return false;
-		}
+		String sql = "SELECT genre_name FROM Genres WHERE genre_name = ?";
 		try {
+    			PreparedStatement ps = con.prepareStatement(sql);
 			ps.setString(1, genre);
 			ResultSet rs = ps.executeQuery();
 			return rs.next();
@@ -437,4 +437,17 @@ public class AppServices {
 		return false; // Default to false if any error occurs
 	}
 
+
+public boolean checkUserExists(String username) {
+        String sql = "SELECT uid FROM Users WHERE username = ?";
+        try {
+            PreparedStatement ps = con.prepareStatement(sql);
+            ps.setString(1, username);
+            ResultSet rs = ps.executeQuery();
+            return rs.next();
+        } catch (SQLException e) {
+            System.out.println("Error checking user: " + e.getMessage());
+            return false;
+        }
+    }
 }
