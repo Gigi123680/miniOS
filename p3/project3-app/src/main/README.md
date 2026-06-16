@@ -1,1 +1,0 @@
-Use the `run.sh` script to compile and run the application.

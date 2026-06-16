@@ -1,0 +1,33 @@
+#!/bin/bash
+# A script to run a selected test from the test_cases directory and compare output.
+
+TEST_DIR="../test-cases"
+
+echo "Available test files:"
+ls "$TEST_DIR"
+
+echo -n "Enter the test file name (e.g., test1.txt): "
+read TEST_FILE
+
+TEST_PATH="$TEST_DIR/$TEST_FILE"
+RESULT_PATH="$TEST_DIR/${TEST_FILE%.txt}_result.txt"
+TMP_OUT="tmp_test_output.txt"
+
+if [[ -f "$TEST_PATH" ]]; then
+    echo "Running test: $TEST_FILE"
+    ./mysh < "$TEST_PATH" > "$TMP_OUT"
+    if [[ -f "$RESULT_PATH" ]]; then
+        echo "Comparing output to expected result..."
+        if diff -q "$TMP_OUT" "$RESULT_PATH" > /dev/null; then
+            echo "Test PASSED!"
+        else
+            echo "Test FAILED! Differences:"
+            diff "$TMP_OUT" "$RESULT_PATH"
+        fi
+    else
+        echo "Expected result file '$RESULT_PATH' not found."
+    fi
+    rm "$TMP_OUT"
+else
+    echo "Error: File '$TEST_FILE' does not exist in $TEST_DIR."
+fi

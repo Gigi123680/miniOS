@@ -1,0 +1,10 @@
+#!/bin/bash
+make clean > /dev/null
+if [ $# -ne 2 ]; then
+	echo "Building with default memory sizes."
+	make mysh > /dev/null
+else
+	echo "Building with framesize=$1 and varmemsize=$2."
+	make mysh framesize=$1 varmemsize=$2 > /dev/null
+fi
+cp ./mysh ../../A3/test-cases/
