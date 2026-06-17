@@ -1,7 +1,8 @@
 /**
- * shell.c hosts the main loop of the shell, and the input parsing logic.
- * The original main function given in the starter code has been renamed to
- * shell_exec, and is called in main.c.
+ * shell.c implements the top-level shell loop and input parsing.
+ *
+ * It reads commands from stdin, splits semicolon-separated commands, tokenizes
+ * each command, and dispatches the result to the interpreter.
  */
 #include "shell.h"
 #include "../interpreter/interpreter.h"
@@ -60,7 +61,7 @@ int shell_exec() {
     logd(TAG, INFO, "User input: %s\n", userInput);
     errorCode = parseInput(userInput);
     if (errorCode == -1)
-      exit(99); // ignore all other errors
+      exit(99); // fatal interpreter error
     memset(userInput, 0, sizeof(userInput));
   }
 
