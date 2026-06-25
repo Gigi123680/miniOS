@@ -2,6 +2,7 @@
 #include "../log/log.h"
 #include "codestore.h"
 #include "shellmemory.h"
+#include <stdbool.h>
 
 #define PAGE_SIZE 3                    // Number of lines per page
 #define FRAME_SIZE PAGE_SIZE           // Number of lines per frame
@@ -34,6 +35,10 @@ typedef enum { RANDOM, LRU } EVICTION_POLICIES;
 typedef enum { PAGE_FAULT, PAGE_HIT, PAGE_ERR } PAGE_STATUS;
 
 // Initializes the paging system by setting up the frames table.
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void init_paging();
 
 // lazy loads the first two pages of the given CodeBlock into RAM
@@ -50,3 +55,7 @@ void log_page_table(PCB *pcb);
 
 // Fetches the line corresponding to the given PC from RAM for the given PCB.
 PAGE_STATUS page_fetch_line(PCB *pcb, PC pc, char *line);
+
+#ifdef __cplusplus
+}
+#endif

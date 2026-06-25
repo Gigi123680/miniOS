@@ -1,5 +1,5 @@
 /**
- * scheuler.c implements a simple process scheduler for the shell.
+ * scheduler.c implements a simple process scheduler for the shell.
  * It supports multiple scheduling policies including First-Come-First-Served
  * (FCFS), Shortest Job First (SJF), Round Robin (RR), and SJF with aging
  * (AGING). The scheduler uses the ready queue to manage processes and their
@@ -150,7 +150,7 @@ void SJF_schedule(scheduler *scheduler) {
 /**
  * Round Robin scheduling algorithm.
  * Dequeues each PCB from the ready queue in order and executes it for a
- * selected time quantum, set to 2 for this assignment. If the PCB is not
+ * selected time quantum, set to 2 instructions. If the PCB is not
  * finished after its time slice, it is re-enqueued at the end of the ready
  * queue. This continues until all PCBs have been fully executed.
  */
@@ -198,7 +198,7 @@ void AGING_schedule(scheduler *scheduler) {
 }
 
 /**
- * Similar to proc_exec but for A3 percs.
+ * Executes a process through the paged memory path.
  */
 void A3_proc_exec(PCB *pcb, scheduler *scheduler) {
   logd(TAG, INFO, "Executing process with PID %d\n", pcb->pid);

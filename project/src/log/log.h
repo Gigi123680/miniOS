@@ -24,9 +24,13 @@
  *   logd_level_set(&SHELL, OFF);
  *   logd(&SHELL, "This will not be printed.");
  */
-#define bool int
-#define true 1
-#define false 0
+#ifndef __cplusplus
+#include <stdbool.h>
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 // Log levels: OFF, INFO, ERROR
 // ERROR displays the most information
@@ -71,3 +75,7 @@ char *concat(char *words[], int len, int max_len);
 // Concatenates an array of words until a NULL is encountered.
 // Used for logging purposes.
 char *concat_til_null(char *words[], int max_len);
+
+#ifdef __cplusplus
+}
+#endif

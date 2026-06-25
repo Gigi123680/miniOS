@@ -1,9 +1,15 @@
+/**
+ * C facing interface for shell.cpp
+ */
 #pragma once
-#include "../log/log.h"
+#include <stdbool.h>
 #include "../scheduler/scheduler.h"
 
 #define MAX_USER_INPUT 1000
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 // Parses user input into commands and arguments
 // Returns 0 on success, -1 on fatal error (exit shell), or other error codes
@@ -13,12 +19,15 @@ int parseInput(char inp[]);
 // Contains the main shell loop
 int shell_exec();
 
-// shell state struct to indicate whether in background mode and
-// to hold the initialized scheduler instance for background execution.
-typedef struct shell_state {
-    bool background_mode;
-    scheduler *sched;
-} shell_state;
+// Returns true while the shell is executing the `exec ... #` background mode.
+bool shell_in_background_exec(void);
 
-// Global shell state to be used in interpreter module for background exec.
-extern shell_state global_shell_state;
+// Records the active scheduler for background exec mode.
+void shell_enter_background_exec(scheduler *sched);
+
+// Returns the scheduler currently shared by background exec commands.
+scheduler *shell_active_scheduler(void);
+
+#ifdef __cplusplus
+}
+#endif

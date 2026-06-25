@@ -7,6 +7,7 @@
  * Commands are implemented in this file as well.
  */
 #include "interpreter.h"
+#include "interpreter_legacy_functions.h"
 #include "../log/log.h"
 #include "../scheduler/pcb.h"
 #include "../scheduler/ready_queue.h"
@@ -37,7 +38,6 @@ int help();
 int quit();
 int set(char *var, char *value);
 int print(char *var);
-int old_source(char *script);
 int badcommandFileDoesNotExist();
 int echo(char *string);
 int my_touch(char *fileName);
@@ -46,8 +46,6 @@ int my_cd(char *dir);
 int my_mkdir(char *dir);
 int run(char *command[], int len);
 int source(char *script);
-int source_A2(char *script);
-int exec_A2(char *scripts[], POLICIES policy, bool background_mode);
 int exec(char *scripts[], POLICIES policy, bool background_mode,
          char **unique_script_names);
 bool exec_parse_input(char *args[], int args_size, char **scripts,
@@ -161,21 +159,21 @@ int interpreter(char *command_args[], int args_size) {
       return result;
     }
   }
-  // A2 source
+  // legacy non-paged source
   else if (strcmp(command_args[0], "source_A2") == 0) {
     if (args_size != 2) {
       return badcommand();
     }
     return source_A2(command_args[1]);
   }
-  // A3 source
+  // paged source
   else if (strcmp(command_args[0], "source") == 0) {
     if (args_size != 2) {
       return badcommand();
     }
     return source(command_args[1]);
   }
-  // exec_A2 LEGACY exec
+  // legacy non-paged exec
   else if (strcmp(command_args[0], "exec_A2") == 0) {
     if (args_size < 3 || args_size > 6) {
       return badcommand();
@@ -205,7 +203,7 @@ int interpreter(char *command_args[], int args_size) {
     free(args);
     return result;
   }
-  // A3 exec
+  // paged exec
   else if (strcmp(command_args[0], "exec") == 0) {
     if (args_size < 3 || args_size > 6) {
       return badcommand();
@@ -225,9 +223,16 @@ int interpreter(char *command_args[], int args_size) {
     POLICIES policy;
     bool background_mode;
 
-    int result = exec(scripts, policy, background_mode,
-                      A3_exec_parse_input(args, args_size - 1, scripts, &policy,
-                                          &background_mode));
+    char **unique_script_names =
+        A3_exec_parse_input(args, args_size - 1, scripts, &policy,
+                            &background_mode);
+    if (unique_script_names == NULL) {
+      free(args);
+      return 1;
+    }
+
+    int result = exec(scripts, policy, background_mode, unique_script_names);
+    free(unique_script_names);
     free(args);
     return result;
   }
@@ -238,15 +243,16 @@ int interpreter(char *command_args[], int args_size) {
 }
 
 /**
- * Behaves similarly to exec in A2 (see exec_A2 documentation), but with the new
- * features.
+ * Loads scripts, creates PCBs, initializes demand paging, and schedules the
+ * resulting processes.
  */
 int exec(char *scripts[], POLICIES policy, bool background_mode,
          char **unique_script_names) {
   logd(TAG, ERROR,
        "ENTERING EXEC\n================================================\n");
   ready_queue *rq = NULL;
-  if (!global_shell_state.background_mode) {
+  bool already_in_background_exec = shell_in_background_exec();
+  if (!already_in_background_exec) {
     logd(TAG, ERROR, "Background mode is off. Creating new ready queue.\n");
     // create new ready queue
     rq = queue_init(POLICY_to_QueueType(policy), POLICY_to_Comparator(policy));
@@ -258,7 +264,7 @@ int exec(char *scripts[], POLICIES policy, bool background_mode,
   // in background mode, use existing ready queue
   else {
     logd(TAG, ERROR, "Background mode is on. Using existing ready queue.\n");
-    rq = global_shell_state.sched->rq;
+    rq = shell_active_scheduler()->rq;
   }
 
   char *msg = concat_til_null(scripts, MAX_USER_INPUT);
@@ -367,108 +373,9 @@ int exec(char *scripts[], POLICIES policy, bool background_mode,
   logd(TAG, ERROR, "Ready queue populated with scripts.\n");
   display_spots(rq);
 
-  scheduler *sched = global_shell_state.sched;
+  scheduler *sched = shell_active_scheduler();
   // init scheduler if not in background mode
-  if (!global_shell_state.background_mode) {
-    logd(TAG, ERROR,
-         "Global background mode is off. Initializing scheduler with policy "
-         "%d.\n",
-         policy);
-    if (sched != NULL) { // sanity check
-      logd(TAG, INFO,
-           "FATAL: Scheduler already initialized despite not in global "
-           "background mode\n");
-      queue_deep_free(rq);
-      exit(1);
-    }
-    sched = scheduler_init(policy, rq);
-    if (sched == NULL) { // scheduler creation failed
-      logd(TAG, INFO, "Scheduler creation failed in exec\n");
-      queue_deep_free(rq);
-      return 1;
-    }
-  }
-
-  // run the scheduler
-  logd(TAG, ERROR, "Running scheduler\n");
-  if (sched == NULL) { // sanity check
-    logd(TAG, INFO,
-         "Scheduler is NULL in exec when trying to run scheduler.\n");
-    return 1;
-  }
-  schedule(sched);
-  return 0;
-}
-
-/**
- * LEGACY FUNCTION
- * exec takes an array of script filenames, a scheduling policy, and a
- * background mode flag.
- * It loads each script into a CodeBlock, creates a PCB for each,
- * enqueues them into a ready queue based on the specified policy,
- * initializes the scheduler, and runs the scheduler to execute the scripts.
- * If background_mode is true, it reads the rest of the input file and parses
- * the remaining lines into another process that is also added to the ready
- * queue.
- * Returns 0 on success, 1 on failure.
- */
-int exec_A2(char *scripts[], POLICIES policy, bool background_mode) {
-  logd(TAG, ERROR,
-       "ENTERING EXEC\n================================================\n");
-  ready_queue *rq = NULL;
-  if (!global_shell_state.background_mode) {
-    logd(TAG, ERROR, "Background mode is off. Creating new ready queue.\n");
-    // create new ready queue
-    rq = queue_init(POLICY_to_QueueType(policy), POLICY_to_Comparator(policy));
-    if (rq == NULL) { // ready queue creation failed
-      logd(TAG, INFO, "Ready queue creation failed in exec\n");
-      return 1;
-    }
-  }
-  // in background mode, use existing ready queue
-  else {
-    logd(TAG, ERROR, "Background mode is on. Using existing ready queue.\n");
-    rq = global_shell_state.sched->rq;
-  }
-
-  char *msg = concat_til_null(scripts, MAX_USER_INPUT);
-  logd(TAG, ERROR, "Scripts to be executed: %s\n", msg);
-  free(msg);
-
-  // load each script, create PCB, and enqueue
-  for (int i = 0; scripts[i] != NULL; i++) {
-    logd(TAG, ERROR, "Loading script: %s\n", scripts[i]);
-    FILE *file = fopen(scripts[i], "rt");
-    if (file == NULL) { // bad file name
-      logd(TAG, INFO, "Failed to open script: %s\n", scripts[i]);
-      queue_deep_free(rq);
-      badcommand();
-      return 1;
-    }
-    CodeBlock *codeBlock = load_script(file);
-    if (codeBlock == NULL) {
-      logd(TAG, INFO, "Failed to load script: %s\n", scripts[i]);
-      queue_deep_free(rq);
-      return 1;
-    }
-    fclose(file);
-    // create PCB and enqueue
-    logd(TAG, ERROR, "Creating PCB for script: %s\n", scripts[i]);
-    PCB *pcb = new_pcb(codeBlock);
-    if (pcb == NULL) { // PCB creation failed
-      logd(TAG, INFO, "PCB creation failed for script: %s\n", scripts[i]);
-      queue_deep_free(rq);
-      return 1;
-    }
-    logd(TAG, ERROR, "Enqueuing PCB with PID %d into ready queue\n", pcb->pid);
-    enqueue(rq, pcb);
-  }
-  logd(TAG, ERROR, "Ready queue populated with scripts.\n");
-  display_spots(rq);
-
-  scheduler *sched = global_shell_state.sched;
-  // init scheduler if not in background mode
-  if (!global_shell_state.background_mode) {
+  if (!already_in_background_exec) {
     logd(TAG, ERROR,
          "Global background mode is off. Initializing scheduler with policy "
          "%d.\n",
@@ -489,18 +396,11 @@ int exec_A2(char *scripts[], POLICIES policy, bool background_mode) {
   }
 
   // check for entering background mode
-  if (background_mode) {
+  if (background_mode && !already_in_background_exec) {
     logd(TAG, ERROR, "Entering background mode by current exec.\n");
-    // update global shell state
-    global_shell_state.background_mode = true;
-    global_shell_state.sched = sched;
+    shell_enter_background_exec(sched);
 
-    // parse all the rest of the script into another process
-    logd(TAG, ERROR, "Running scheduler in background mode\n");
-    logd(TAG, ERROR, "Parsing rest of the script into another process\n");
-    // use the load script function from codestore to parse the rest of the
-    // script since in batch mode, stdin is a file descriptor, directly pass
-    // stdin to load_script
+    // Parse the rest of stdin as a scheduled batch-script process.
     CodeBlock *codeBlock = load_script(stdin);
     if (codeBlock == NULL) {
       logd(TAG, INFO, "Failed to load background script from stdin\n");
@@ -508,16 +408,15 @@ int exec_A2(char *scripts[], POLICIES policy, bool background_mode) {
       return 1;
     }
 
-    // scheduler already created, just need to add to ready queue
-    // by instruction, enqueue at the top to ensure the `batch script process`
-    // runs first
-    logd(TAG, ERROR, "Creating PCB for background script\n");
     PCB *batch_script_process = new_pcb(codeBlock);
-    if (batch_script_process == NULL) { // PCB creation failed
+    if (batch_script_process == NULL) {
       logd(TAG, INFO, "PCB creation failed for background script\n");
       queue_deep_free(rq);
       return 1;
     }
+    batch_script_process->brother_pcbs[0] = batch_script_process;
+    lazy_load_page(codeBlock, batch_script_process->brother_pcbs);
+
     if (!ready_queue_insert_top(rq, batch_script_process)) {
       logd(TAG, INFO, "Failed to enqueue background script PCB at top\n");
       queue_deep_free(rq);
@@ -526,14 +425,6 @@ int exec_A2(char *scripts[], POLICIES policy, bool background_mode) {
   }
 
   // run the scheduler
-  /**
-   * In background mode, the scheduler will first dequeue the `batch script
-   * process` PCB, since it is enqueued at the top of the ready queue. This
-   * process will run for its time slice. For further execs in side of `batch
-   * script process`, they will create new PCBs, but will use the existing ready
-   * queue and scheduler. This is implemented with a global flag in the shell
-   * module to indicate whether we are in background mode or not.
-   */
   logd(TAG, ERROR, "Running scheduler\n");
   if (sched == NULL) { // sanity check
     logd(TAG, INFO,
@@ -636,8 +527,7 @@ char **A3_exec_parse_input(char *args[], int args_size, char **scripts,
 }
 
 /**
- * LEGACY function for A2 exec
- * exec_parse_input parses the arguments for the exec command.
+ * Parses arguments for the legacy non-paged exec command.
  * It extracts the script filenames, scheduling policy, and background mode
  * flag. Returns true on successful parsing, false on error (invalid policy or
  * duplicate script).
@@ -685,8 +575,7 @@ bool exec_parse_input(char *args[], int args_size, char **scripts,
 }
 
 /**
- * Similar to source_A2 (see source_A2 documentation for more detail), update
- * with demand paging.
+ * Loads one script, initializes demand paging for it, and schedules it.
  */
 int source(char *script) {
   FILE *p = fopen(script, "rt");
@@ -721,51 +610,6 @@ int source(char *script) {
     logd(TAG, INFO, "Scheduler creation failed in source\n");
     return 1;
   }
-
-  // run the scheduler
-  schedule(sched);
-  return 0;
-}
-
-/**
- * LEGACY FUNCTION for A2
- * source takes 1 argument, a script filename.
- * It loads the script into a CodeBlock, creates a PCB for it,
- * enqueues it into a FIFO ready queue, initializes a FCFS scheduler,
- * and runs the scheduler to execute the script.
- * Returns 0 on success, 1 on failure.
- */
-int source_A2(char *script) {
-  FILE *p = fopen(script, "rt");
-  if (p == NULL) {
-    logd(TAG, INFO, "Failed to open script file: %s\n", script);
-    return 1;
-  }
-
-  // init code block, pcb, ready queue, scheduler
-  CodeBlock *codeBlock;
-  codeBlock = load_script(p);
-
-  logd(TAG, ERROR, "Creating PCB for script: %s\n", script);
-  PCB *pcb = new_pcb(codeBlock);
-  if (pcb == NULL) {
-    logd(TAG, INFO, "PCB creation failed in source\n");
-  }
-
-  logd(TAG, ERROR, "Creating ready queue and enqueueing PCB\n");
-  ready_queue *rq = queue_init(FIFO, length);
-  if (rq == NULL) {
-    logd(TAG, INFO, "Ready queue creation failed in source\n");
-  }
-  logd(TAG, ERROR, "Enqueuing PCB with PID %d into ready queue\n", pcb->pid);
-  enqueue(rq, pcb);
-  scheduler *sched = scheduler_init(FCFS, rq);
-  if (sched == NULL) {
-    logd(TAG, INFO, "Scheduler creation failed in source\n");
-    return 1;
-  }
-
-  fclose(p);
 
   // run the scheduler
   schedule(sched);
@@ -854,9 +698,9 @@ int my_touch(char *fileName) {
     return 1;
   }
 
-  FILE *fp = fopen(
-      fileName,
-      "a"); // open file in append mode, dont overwrite contwent (not 'w' mode)
+  FILE *fp =
+      fopen(fileName,
+            "a");   // open in append mode so existing contents are preserved
   if (fp == NULL) { // check if file was opened successfully
     return 1;
   }
@@ -940,7 +784,7 @@ int rulesForSorting(char *name1, char *name2) {
 
 /**
  * my_ls does not take any arguments. Else will return "Unknown Command" by
- * default Each file or follder name is copied with malloc to a list of strings
+ * default. Each file or folder name is copied with malloc to a list of strings.
  * The list is sorted according to the rulesForSorting function + bubble sort
  * Returns 0 on success, 1 on failure
  */
@@ -1012,15 +856,14 @@ int my_cd(char *directory) {
     return 1;
   }
 
-  // Check if directory is only letters and/or nbrs (aka alphanumeric)
+  // Check if directory is only alphanumeric characters.
   for (int i = 0; directory[i] != '\0'; i++) {
     if (!isalnum((unsigned char)directory[i])) {
       return 1;
     }
   }
 
-  // Printing 'Bad command: my_cd' if directiory does not exist in curr
-  // directory
+  // Print 'Bad command: my_cd' if the directory does not exist here.
   if (chdir(directory) != 0) {
     printf("Bad command: my_cd\n");
     return 1;
@@ -1085,8 +928,7 @@ int my_mkdir(char *directory) {
     return 1;
   }
 
-  // Check if directory is only letters and/or nbrs (aka alphanumeric) (like
-  // above)
+  // Check if directory is only alphanumeric characters.
   for (int i = 0; directory[i] != '\0'; i++) {
     if (!isalnum((unsigned char)directory[i])) {
       return 1;
@@ -1118,14 +960,6 @@ int quit() {
 }
 
 int set(char *var, char *value) {
-  // Challenge: allow setting VAR to the rest of the input line,
-  // possibly including spaces.
-
-  // Hint: Since "value" might contain multiple tokens, you'll need to loop
-  // through them, concatenate each token to the buffer, and handle spacing
-  // appropriately. Investigate how `strcat` works and how you can use it
-  // effectively here.
-
   mem_set_value(var, value);
   return 0;
 }
@@ -1133,31 +967,6 @@ int set(char *var, char *value) {
 int print(char *var) {
   printf("%s\n", mem_get_value(var).value);
   return 0;
-}
-
-int old_source(char *script) {
-  int errCode = 0;
-  char line[MAX_USER_INPUT];
-  FILE *p = fopen(script, "rt"); // the program is in a file
-
-  if (p == NULL) {
-    return badcommandFileDoesNotExist();
-  }
-
-  fgets(line, MAX_USER_INPUT - 1, p);
-  while (1) {
-    errCode = parseInput(line); // which calls interpreter()
-    memset(line, 0, sizeof(line));
-
-    if (feof(p)) {
-      break;
-    }
-    fgets(line, MAX_USER_INPUT - 1, p);
-  }
-
-  fclose(p);
-
-  return errCode;
 }
 
 int badcommand() {

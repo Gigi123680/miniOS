@@ -4,7 +4,7 @@
  * log_level (ON or OFF). The logd function logs messages to stderr if the
  * module's log level is ON. This allows for easy enabling/disabling of debug
  * output for specific parts of the program. Modules include SHELL, INTERPRETER,
- * SHELLMEMORY, and LOG. This file also hosts usefull utility functions for
+ * SHELLMEMORY, and LOG. This file also hosts useful utility functions for
  * logging.
  */
 #include "log.h"

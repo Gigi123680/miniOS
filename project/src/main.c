@@ -1,8 +1,8 @@
 /**
- * main.c is created to host the main function.
- * This is the entry point of the shell.
- * This decision is made to seperate the main function from the other
- * components, allowing for better modularity and maintainability.
+ * main.c contains the program entry point.
+ *
+ * It configures logging, initializes the paging subsystem, and then starts the
+ * interactive shell.
  */
 #include "log/log.h"
 #include "shell/shell.h"

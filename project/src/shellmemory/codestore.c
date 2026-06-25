@@ -1,12 +1,12 @@
 /**
- * codestore.c implements a simple code storage system for the shell.
+ * codestore.c implements a simulated disk image and RAM for the shell.
  * Code from all processes are stored in a global 2D array, with each row
  * representing a line of code.
  * A naive unprotected base and bounds system is used to manage the code blocks,
  * where each CodeBlock struct contains the starting and ending line numbers of
- * the code. Old code is not deleted when individual PCBBs are freed for
+ * the code. Old code is not deleted when individual PCBs are freed for
  * simplicity, so the size of memory used is strictly increasing. However, a
- * free_code_store function is provided to reset the code store when needed
+ * reset_code_store function is provided to reset the code store when needed
  * (such as after all processes have finished executing for a certain scheduling
  * event). The load_script function loads code from a file into the code storage
  * and returns a CodeBlock representing the line range of the loaded code.
@@ -30,25 +30,8 @@
  */
 char disk_image[MAX_LINE_NUMBERS][MAX_LINE_LENGTH];
 /**
- * LEGACY NOTE for A2, ignore for A3:
- * Note: disk_image is the renamed code_lines from A2.
- * The current implementation does not support dynamic memory allocation because
- * the intent is to simulate a hardware-limited memory environment where the
- * total memory available is fixed and known in advance. While it is possible to
- * implement the code store using malloc and realloc to achieve dynamic sizing
- * and ensuring that we "never run out of memory", the team decided against it
- * for the following reasons:
- * 1. Not aligned with real OS memory management: Real operating systems are
- * built on hardware with fixed memory limits. Simulating this constraint
- * provides a more accurate representation of how code would be managed in a
- * real system.
- * 2. Originality: Using malloc and realloc relies almost entirely on the
- * underlying system's memory management, which is not implemented from scratch.
- * So we felt like using them are "cheating".
- * 3. Complexity and robustness: Dynamic memory management introduces complexity
- * and potential failure points (e.g., memory leaks, fragmentation). A fixed
- * size array simplifies the implementation and reduces the risk of such issues,
- * making the code store more robust.
+ * The code store uses fixed-size arrays to model hardware-limited storage.
+ * This keeps the simulator's memory limits visible and predictable.
  */
 
 /**
@@ -73,8 +56,7 @@ bool load_lines(FILE *script);
  * Loads a script from the given file pointer into the code store.
  * Returns a pointer to a CodeBlock representing the loaded code's line range
  * and other metadata. On failure, returns NULL.
- * In A3, load_script instead loads script into the disk image for future paging
- * into RAM.
+ * Scripts are loaded into the disk image first and paged into RAM on demand.
  */
 CodeBlock *load_script(FILE *script) {
   logd(TAG, INFO, "LOADING SCRIPT INTO DISK IMAGE\n");
@@ -160,7 +142,7 @@ char *disk_fetch_line(int line_number) {
 }
 
 /**
- * displayes the base and bounds for the specified codeblock
+ * Displays the base and bounds for the specified code block.
  */
 void display_code_range(CodeBlock *cb) {
   logd(TAG, ERROR, "Base: %d. Bounds: %d\n", cb->start_line, cb->end_line);

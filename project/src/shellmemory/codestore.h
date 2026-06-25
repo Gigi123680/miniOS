@@ -21,8 +21,6 @@ typedef struct CodeBlock {
   int end_line;
   int length;
   int next_line; // next line to be loaded into RAM
-                 // update this paramter to select the next line to load into
-                 // RAM
 } CodeBlock;
 
 // Loads a script from the given file pointer into the code storage.

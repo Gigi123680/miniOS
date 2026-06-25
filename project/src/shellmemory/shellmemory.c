@@ -1,9 +1,9 @@
 /**
- * shellmemory.c is mostly untouched from the starter code.
- * Modifications include:
- * 1. Added a new struct response_struct to return both existence and value of a
- * variable. Defined in shellmemory.h.
- * 2. Modified mem_get_value to return a struct response_struct.
+ * shellmemory.c implements the shell variable store.
+ *
+ * Variables are kept in a fixed-size array of name/value pairs. Commands such
+ * as set, print, echo, and my_mkdir use this module to persist and retrieve
+ * shell variables during a session.
  */
 #include "shellmemory.h"
 #include "../log/log.h"

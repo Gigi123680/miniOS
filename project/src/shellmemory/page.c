@@ -1,5 +1,5 @@
 /**
- * Page.c implements basic paging functionalities for the shell.
+ * page.c implements the shell's simulated paging subsystem.
  * RAM is defined and declared in codestore.c as an array of Frames.
  * This module adds an additional layer of abstraction by introducing
  * Frame descriptors to represent pages in memory.
@@ -9,7 +9,7 @@
  * greatly simplify page table management during context switching, page faults.
  * We will only need to update the frame descriptor, and since the page table
  * entries are pointers to the frame descriptors, they will automatically
- * reflect the changes (no need to update each page table entry individually).
+ * reflect the changes.
  * 2. To support 1, an array of frame descriptors is created to represent all
  * pages in RAM. Each frame descriptor will contain all the metadata needed for
  * that page. (Another level of abstraction over frames in RAM).
@@ -102,11 +102,9 @@ void lazy_load_page(CodeBlock *CB, PCB *pcb[]) {
 }
 
 /**
- * page_fult_handler handles a page fault that a process encounters while
- * executing. Tha PCB of the process and the faulting page number are given as
- * inputs. Depending on the policy defined as a global variable, a victim frame
- * is chosen and evicted to make space for the new page to be loaded in its
- * place. All relevant page tables are updated accordingly.
+ * page_fault_handler handles a page fault for a running process. Depending on
+ * the configured eviction policy, it either loads the missing page into a free
+ * frame or evicts a victim frame first. All relevant page tables are updated.
  */
 void page_fault_handler(PCB *pcb, int faulting_page_number) {
   printf("Page fault!");
@@ -125,7 +123,7 @@ void page_fault_handler(PCB *pcb, int faulting_page_number) {
     return;
   }
 
-  // attemps to find a free frame in RAM
+  // attempt to find a free frame in RAM
   for (int i = 0; i < NUM_PAGES; i++) {
     if (!FRAMES[i].occupied) {
       // free frame found, load the page into RAM and update page tables
@@ -180,7 +178,7 @@ void random_eviction(PCB *pcb, int faulting_page_number) {
     }
   }
 
-  // update the cobe block's next_line to the correct offset
+  // update the code block's next_line to the correct offset
   pcb->code_block->next_line = faulting_page_number * PAGE_SIZE;
   // write new page into RAM and update all relevant page tables
   RAM_write_frame(victim_frame, pcb->code_block, pcb->brother_pcbs);
@@ -223,7 +221,7 @@ void lru_eviction(PCB *pcb, int faulting_page_number) {
     }
   }
 
-  // update the cobe block's next_line to the correct offset
+  // update the code block's next_line to the correct offset
   pcb->code_block->next_line = faulting_page_number * PAGE_SIZE;
   // write new page into RAM and update all relevant page tables
   RAM_write_frame(victim_frame, pcb->code_block, pcb->brother_pcbs);
@@ -231,7 +229,7 @@ void lru_eviction(PCB *pcb, int faulting_page_number) {
 }
 
 /**
- * RAM_write_frame writes one frame of code into RAM and upades the
+ * RAM_write_frame writes one frame of code into RAM and updates the
  * page table for all given PCBs. pcb[] is a null-terminated array of PCB
  * pointers. The content of the frame depends on the code block's next_line
  * parameter, which indicates the first line to be loaded into RAM from the code
