@@ -1,7 +1,8 @@
 # indent backups
 *~
-# Your actual executable
-mysh
+
+# Build directory
+project/src/build/
 
 # Prerequisites
 *.d

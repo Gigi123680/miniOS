@@ -87,3 +87,19 @@ struct response_struct mem_get_value(char *var_in) {
   response.value = ERROR_MSG_VAR_NOT_FOUND;
   return response;
 }
+
+void get_shellmemory_stats(memory_stats *stats) {
+  if (stats == NULL) {
+    return;
+  }
+
+  int used = 0;
+  for (int i = 0; i < MEM_SIZE; i++) {
+    if (strcmp(shellmemory[i].var, "none") != 0) {
+      used++;
+    }
+  }
+
+  stats->variables_used = used;
+  stats->variables_total = MEM_SIZE;
+}

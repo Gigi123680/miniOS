@@ -194,3 +194,12 @@ void get_ram_line(int line_number, char *buffer) {
   strcpy(buffer, RAM[line_number]);
   logd(TAG, ERROR, "Fetched line: %s\n", buffer);
 }
+
+void get_codestore_stats(memory_stats *stats) {
+  if (stats == NULL) {
+    return;
+  }
+
+  stats->code_lines_used = next_free_line;
+  stats->code_lines_total = MAX_LINE_NUMBERS;
+}

@@ -38,6 +38,10 @@ long long current_time = 0; // global timer for LRU
  */
 Frame FRAMES[NUM_PAGES];
 
+// paging stats tracking
+static int page_hits = 0;
+static int page_faults = 0;
+
 // forward declarations
 void RAM_write_frame(Frame *frame, CodeBlock *cb, PCB *pcb[]);
 void random_eviction(PCB *pcb, int faulting_page_number);
@@ -61,6 +65,9 @@ void init_paging() {
     FRAMES[i].last_access_time = 0;
   }
   current_time = 0; // reset global timer
+  // reset paging stats
+  page_hits = 0;
+  page_faults = 0;
 }
 
 /**
@@ -90,9 +97,10 @@ void lazy_load_page(CodeBlock *CB, PCB *pcb[]) {
         break;
       }
     }
-    if (free_frame_index == -1) { // no free frame found, against assumptions
-      logi("FATAL: No free frame found during lazy loading. Exiting...\n");
-      exit(1);
+    if (free_frame_index == -1) {
+      logi("No free frame found during lazy loading. Using page replacement.\n");
+      page_fault_handler(pcb[0], i);
+      continue;
     }
 
     // write one frame into RAM and update page tables
@@ -108,6 +116,7 @@ void lazy_load_page(CodeBlock *CB, PCB *pcb[]) {
  */
 void page_fault_handler(PCB *pcb, int faulting_page_number) {
   printf("Page fault!");
+  page_faults++;
 
   // sanity
   if (pcb == NULL) {
@@ -118,7 +127,7 @@ void page_fault_handler(PCB *pcb, int faulting_page_number) {
   // check for end of script. Since virtual memory is contiguous and
   // disk images are also contiguous, if the faulting line number exceeds
   // the code block length, then we have reached the end of the script.
-  if (faulting_page_number * PAGE_SIZE > pcb->code_block->length) {
+  if (faulting_page_number * PAGE_SIZE >= pcb->code_block->length) {
     logi("End of script reached, no more pages to load.\n");
     return;
   }
@@ -324,7 +333,9 @@ void log_pid(PCB *pcb[]) {
 /**
  * Increments the global time counter for LRU policy.
  */
-void incr_time() { current_time++; }
+void incr_time() {
+  current_time++;
+}
 
 /**
  * Logs the page table of a specific PCB, showing each page as valid or invalid.
@@ -379,6 +390,7 @@ PAGE_STATUS page_fetch_line(PCB *pcb, PC pc, char *line) {
     return PAGE_FAULT;
   }
   logd(TAG, ERROR, "Page hit for PCB with PID %d\n", pcb->pid);
+  page_hits++;
 
   // copy the line from RAM to the provided buffer
   int ram_line_number = frame->start_line_number + frame_offset;
@@ -403,4 +415,22 @@ void print_victim_frame_content(Frame *frame) {
     printf("%s\n", line);
   }
   printf("End of victim page contents.\n");
+}
+
+void get_paging_stats(paging_stats *stats) {
+  if (stats == NULL) {
+    return;
+  }
+
+  int used = 0;
+  for (int i = 0; i < NUM_PAGES; i++) {
+    if (FRAMES[i].occupied) {
+      used++;
+    }
+  }
+
+  stats->page_hits = page_hits;
+  stats->page_faults = page_faults;
+  stats->frames_used = used;
+  stats->frames_total = NUM_PAGES;
 }

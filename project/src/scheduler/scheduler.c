@@ -9,6 +9,7 @@
 #include "../interpreter/interpreter.h"
 #include "../log/log.h"
 #include "../shell/shell.h"
+#include "../stats/stats.h"
 #include "../shellmemory/codestore.h"
 #include "../shellmemory/page.h"
 #include "pcb.h"
@@ -24,6 +25,9 @@
 #define RR30_QUANTUM 30    // time slice for RR30 scheduling
 #define TAG &SCHEDULER     // for logging
 #define PAGE_FAULT_MESSAGE "Page fault!\n"
+#define STATS_REPORT_INTERVAL 3
+
+static int stats_instruction_counter = 0;
 
 /**
  * Initializes a scheduler with the specified policy and ready queue.
@@ -61,6 +65,7 @@ void AGING_schedule(scheduler *scheduler);
 void proc_exec(PCB *pcb, scheduler *scheduler);
 void A3_proc_exec(PCB *pcb, scheduler *scheduler);
 void free_scheduler(scheduler *scheduler);
+void stats_tick();
 
 /**
  * Schedules processes in the queue based on the scheduler's policy.
@@ -290,6 +295,7 @@ void A3_proc_exec(PCB *pcb, scheduler *scheduler) {
          line);
     parseInput(line);
     instructions_executed++;
+    stats_tick();
   }
   logd(TAG, INFO, "Process with PID %d completed execution\n", pcb->pid);
   // process complete, clean up
@@ -382,6 +388,7 @@ void proc_exec(PCB *pcb, scheduler *scheduler) {
          line);
     parseInput(line);
     instructions_executed++;
+    stats_tick();
   }
   logd(TAG, INFO, "Process with PID %d completed execution\n", pcb->pid);
   // process complete, clean up
@@ -401,6 +408,14 @@ void free_scheduler(scheduler *scheduler) {
     scheduler = NULL; // prevent double-free
   }
   init_paging(); // reset paging system after scheduling
+}
+
+void stats_tick() {
+  stats_instruction_counter++;
+  if (stats_instruction_counter >= STATS_REPORT_INTERVAL) {
+    stats_instruction_counter = 0;
+    stats_periodic_print_if_enabled();
+  }
 }
 
 /**

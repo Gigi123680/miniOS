@@ -13,6 +13,7 @@
 #include "../scheduler/ready_queue.h"
 #include "../scheduler/scheduler.h"
 #include "../shell/shell.h"
+#include "../stats/stats.h"
 #include "../shellmemory/codestore.h"
 #include "../shellmemory/page.h"
 #include "../shellmemory/shellmemory.h"
@@ -34,7 +35,7 @@
 // Forward declarations of all command functions
 int badcommand();
 int badcommandFileDoesNotExist();
-int help();
+int help(char *topic);
 int quit();
 int set(char *var, char *value);
 int print(char *var);
@@ -69,9 +70,9 @@ int interpreter(char *command_args[], int args_size) {
 
   // help
   if (strcmp(command_args[0], "help") == 0) {
-    if (args_size != 1)
+    if (args_size > 2)
       return badcommand();
-    return help();
+    return help(args_size == 2 ? command_args[1] : NULL);
 
   }
   // quit
@@ -137,6 +138,24 @@ int interpreter(char *command_args[], int args_size) {
       return badcommand();
     }
     return my_mkdir(command_args[1]);
+  }
+  // stats
+  else if (strcmp(command_args[0], "stats") == 0) {
+    if (args_size == 1) {
+      stats_print_once();
+      return 0;
+    }
+    if (args_size == 2 && strcmp(command_args[1], "on") == 0) {
+      stats_set_enabled(true);
+      printf("Periodic stats enabled\n");
+      return 0;
+    }
+    if (args_size == 2 && strcmp(command_args[1], "off") == 0) {
+      stats_set_enabled(false);
+      printf("Periodic stats disabled\n");
+      return 0;
+    }
+    return badcommand();
   }
   // run
   else if (strcmp(command_args[0], "run") == 0) {
@@ -941,16 +960,76 @@ int my_mkdir(char *directory) {
   return 0; // Directory created successfully
 }
 
-int help() {
+int help(char *topic) {
+  if (topic == NULL) {
+    printf("========== Help ==========\n");
+    printf("Shell commands\n");
+    printf("  help [COMMAND]       Show command overview or details\n");
+    printf("  quit                 Exit the shell\n");
+    printf("  set VAR VALUE        Store VALUE in shell memory\n");
+    printf("  print VAR            Print a shell memory value\n");
+    printf("  echo VALUE           Print VALUE, or print a variable with $VAR\n");
+    printf("  stats [on|off]       Print stats or toggle periodic stats\n\n");
 
-  // note the literal tab characters here for alignment
-  char help_string[] = "COMMAND			DESCRIPTION\n \
-help			Displays all the commands\n \
-quit			Exits / terminates the shell with “Bye!”\n \
-set VAR STRING		Assigns a value to shell memory\n \
-print VAR		Displays the STRING assigned to VAR\n \
-source SCRIPT.TXT	Executes the file SCRIPT.TXT\n ";
-  printf("%s\n", help_string);
+    printf("Filesystem commands\n");
+    printf("  my_ls                List files in the current directory\n");
+    printf("  my_cd DIR            Change directory\n");
+    printf("  my_mkdir DIR         Create a directory\n");
+    printf("  my_touch FILE        Create an empty file\n\n");
+
+    printf("Program execution\n");
+    printf("  run PROGRAM [ARGS]   Run a host program with fork/execvp\n");
+    printf("  source SCRIPT        Load and run one shell script\n");
+    printf("  exec SCRIPT... POLICY [#]\n");
+    printf("                       Schedule scripts with FCFS, SJF, RR, AGING, or RR30\n");
+    printf("==========================\n");
+    printf("Try: help exec, help run, help source, or help stats\n");
+    return 0;
+  }
+
+  if (strcmp(topic, "exec") == 0) {
+    printf("========== exec ==========\n");
+    printf("Usage: exec SCRIPT [SCRIPT2 SCRIPT3] POLICY [#]\n");
+    printf("Loads one to three scripts, creates processes, and schedules them.\n");
+    printf("Policies: FCFS, SJF, RR, AGING, RR30\n");
+    printf("The optional # flag enables background exec mode for batch input:\n");
+    printf("  exec P1 RR #\n");
+    printf("The remaining stdin is loaded as a scheduled batch process, and nested\n");
+    printf("exec commands reuse the active scheduler queue.\n");
+    printf("==========================\n");
+    return 0;
+  }
+
+  if (strcmp(topic, "run") == 0) {
+    printf("========== run ==========\n");
+    printf("Usage: run PROGRAM [ARGS]\n");
+    printf("Runs a host system program by forking and calling execvp.\n");
+    printf("Example: run ls -l\n");
+    printf("=========================\n");
+    return 0;
+  }
+
+  if (strcmp(topic, "source") == 0) {
+    printf("========== source ==========\n");
+    printf("Usage: source SCRIPT\n");
+    printf("Loads one shell script, creates a process, and runs it with paging.\n");
+    printf("Example: source script.txt\n");
+    printf("============================\n");
+    return 0;
+  }
+
+  if (strcmp(topic, "stats") == 0) {
+    printf("========== stats ==========\n");
+    printf("Usage: stats\n");
+    printf("       stats on\n");
+    printf("       stats off\n");
+    printf("stats prints memory, frame, and paging counters once.\n");
+    printf("stats on prints periodic stats during scheduled execution.\n");
+    printf("===========================\n");
+    return 0;
+  }
+
+  printf("No detailed help for '%s'. Try plain help for the command list.\n", topic);
   return 0;
 }
 

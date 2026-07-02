@@ -2,6 +2,7 @@
 #include "../log/log.h"
 #include "codestore.h"
 #include "shellmemory.h"
+#include "../stats/stats.h"
 #include <stdbool.h>
 
 #define PAGE_SIZE 3                    // Number of lines per page
@@ -55,6 +56,8 @@ void log_page_table(PCB *pcb);
 
 // Fetches the line corresponding to the given PC from RAM for the given PCB.
 PAGE_STATUS page_fetch_line(PCB *pcb, PC pc, char *line);
+
+void get_paging_stats(paging_stats *stats);
 
 #ifdef __cplusplus
 }

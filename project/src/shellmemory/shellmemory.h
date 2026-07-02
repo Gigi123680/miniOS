@@ -1,5 +1,6 @@
 #pragma once
 #include <stdbool.h>
+#include "../stats/stats.h"
 
 #ifndef VARMEMSIZE
 #define VARMEMSIZE 1000
@@ -23,6 +24,7 @@ extern "C" {
 struct response_struct mem_get_value(char *var);
 void mem_set_value(char *var, char *value);
 void mem_init();
+void get_shellmemory_stats(memory_stats *stats);
 
 #ifdef __cplusplus
 }

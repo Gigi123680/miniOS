@@ -1,0 +1,6 @@
+help
+set project MiniOS
+print project
+echo $project
+stats
+quit

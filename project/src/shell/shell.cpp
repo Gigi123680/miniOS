@@ -23,7 +23,7 @@
 
 #define TAG &SHELL
 
-static Shell shell;
+Shell shell;
 
 /**
  * Shell() constructor automatically detects if the shell is running in
@@ -38,6 +38,10 @@ Shell::Shell()
  * Prints shell prompt and reads user input in a loop when in interactive mode.
  */
 int Shell::run() {
+  if (isInteractiveMode_) {
+    clearScreen();
+  }
+
   std::cout << "Frame Store Size = " << FRAMESIZE
             << "; Variable Store Size = " << VARMEMSIZE << std::endl;
 
@@ -112,14 +116,23 @@ int Shell::parseInput(std::string userInput) {
   return errorCode;
 }
 
-bool Shell::inBackgroundExec() const { return backgroundExec_; }
+void Shell::clearScreen() const {
+  std::cout << "\033[2J\033[H";
+  std::cout.flush();
+}
+
+bool Shell::inBackgroundExec() const {
+  return backgroundExec_;
+}
 
 void Shell::enterBackgroundExec(scheduler *sched) {
   backgroundExec_ = true;
   scheduler_ = sched;
 }
 
-scheduler *Shell::activeScheduler() const { return scheduler_; }
+scheduler *Shell::activeScheduler() const {
+  return scheduler_;
+}
 
 std::ostream &operator<<(std::ostream &out, const Shell &shell) {
   out << "Shell State: "
@@ -131,7 +144,9 @@ extern "C" int parseInput(char inp[]) {
   return shell.parseInput(std::string(inp));
 }
 
-extern "C" int shell_exec(void) { return shell.run(); }
+extern "C" int shell_exec(void) {
+  return shell.run();
+}
 
 extern "C" bool shell_in_background_exec(void) {
   return shell.inBackgroundExec();

@@ -1,0 +1,4 @@
+stats on
+exec prog_long_a prog_long_b prog_long_c RR
+stats off
+quit

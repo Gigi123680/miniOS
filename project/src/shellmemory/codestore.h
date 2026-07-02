@@ -1,5 +1,6 @@
 #pragma once
 #include "../log/log.h"
+#include "../stats/stats.h"
 #include <stdio.h>
 
 #ifndef FRAMESIZE
@@ -23,6 +24,10 @@ typedef struct CodeBlock {
   int next_line; // next line to be loaded into RAM
 } CodeBlock;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 // Loads a script from the given file pointer into the code storage.
 // Returns a pointer to a CodeBlock representing the loaded code's line range.
 // On failure, returns NULL.
@@ -45,3 +50,10 @@ void write_ram_line(int line_number, char *line);
 // Fetches a line of code from RAM at the specified line number into the
 // provided buffer.
 void get_ram_line(int line_number, char *buffer);
+
+// Adds code-store usage data to the provided memory stats snapshot.
+void get_codestore_stats(memory_stats *stats);
+
+#ifdef __cplusplus
+}
+#endif

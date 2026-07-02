@@ -13,6 +13,7 @@ public:
 
   int run();
   int parseInput(std::string userInput);
+  void clearScreen() const;
   bool inBackgroundExec() const;
   void enterBackgroundExec(scheduler *sched);
   scheduler *activeScheduler() const;
@@ -25,5 +26,7 @@ private:
   bool backgroundExec_;
   scheduler *scheduler_;
 };
+
+extern Shell shell;
 
 std::ostream &operator<<(std::ostream &out, const Shell &shell);

@@ -1,0 +1,2 @@
+exec prog_alpha prog_beta RR
+quit
