@@ -2,7 +2,7 @@
 *~
 
 # Build directory
-project/src/build/
+src/build/
 
 # Prerequisites
 *.d
@@ -59,3 +59,7 @@ dkms.conf
 
 #A2/test-cases/*
 .DS_Store
+
+.vscode/*
+.vscode
+.agents

@@ -262,23 +262,24 @@ the ready queue itself.
 
 ## Build Note
 
-The project builds from `project/src`:
+The project builds from `src`:
 
 ```sh
+cd src
 make
 ./mysh
 ```
 
-Object files are emitted under `project/src/build/`. The C modules are compiled
-with `gcc`, C++ modules with `g++`, and final linking is done with `g++` so the
-C++ shell and stats modules link correctly.
+Object files are emitted under `src/build/`. The C modules are compiled with
+`gcc`, C++ modules with `g++`, and final linking is done with `g++` so the C++
+shell and stats modules link correctly.
 
 ## Playing With It
 
-The `project/demos` directory contains a few small batch inputs for quickly
+The `demos` directory contains a few small batch inputs for quickly
 exercising the shell without typing commands manually.
 
-From `project/demos`, run:
+From `demos`, run:
 
 ```sh
 ../src/mysh < simple_shell.txt
@@ -294,7 +295,7 @@ and triggers paging activity after the initially lazy-loaded pages.
 Interactive mode is also available:
 
 ```sh
-cd project/src
+cd src
 ./mysh
 ```
 
